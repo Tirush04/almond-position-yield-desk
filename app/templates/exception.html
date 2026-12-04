@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tag, csrf_field, status_pill %}
+{% block title %}{{ item.exc.title }}{% endblock %}
+{% block content %}
+{% set e = item.exc %}
+{% set is_decide = e.mode.value == "INFORM_DECIDE" %}
+{% set can_act = role.value in ("commercial", "business_head") %}
+<p class="crumbs"><a href="/exceptions">← Exceptions</a></p>
+<header class="item-head">
+  <div class="item-tags">{{ tag(e.mode) }} <span class="card-rule">{{ e.rule_id }} · {{ e.why.rule_name }}</span> {{ status_pill(item.status) }}</div>
+  <h1 data-testid="item-title">{{ e.title }}</h1>
+  <p class="owners">Owners: {% for r in rule.owners %}{{ r | role_label }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+</header>
+
+<div class="layout">
+<div>
+  <section class="panel">
+    <h2 class="panel-title">Situation</h2>
+    <p>{{ e.summary }}</p>
+    {% if item.status == "REOPENED" %}<p class="note note-decide">The facts changed after the last decision ({{ item.decision.option_label }}, {{ item.decision.role | role_label }}). Look again.</p>{% endif %}
+    {% if item.decision and item.status != "REOPENED" %}
+    <p class="note" data-testid="decision-note"><strong>{{ item.status | status_label }}</strong>: {{ item.decision.option_label or "—" }} · {{ item.decision.role | role_label }} · {{ item.decision.at.strftime("%d %b %H:%M") }}{% if item.decision.note %} · “{{ item.decision.note }}”{% endif %}</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="opt-title">
+    <h2 id="opt-title" class="panel-title">Options</h2>
+    {% if is_decide %}<p class="muted small">A judgment call: the desk lays out the options and does not pick one.</p>{% endif %}
+    <form method="post" action="/exceptions/{{ e.key | urlkey }}/act" class="stack" data-testid="act-form">
+      {{ csrf_field(csrf) }}
+      <fieldset class="options">
+        <legend class="sr-only">Options</legend>
+        {% for o in e.options %}
+        {% set chosen = (item.decision and item.decision.option_id == o.id) or (not item.decision and e.recommended == o.id) %}
+        <label class="option {{ 'option-rec' if e.recommended == o.id }}" data-testid="option-{{ o.id }}">
+          <input type="radio" name="option_id" value="{{ o.id }}" {% if chosen %}checked{% endif %} {% if not can_act %}disabled{% endif %}>
+          <span class="option-body">
+            <span class="option-label">{{ o.label }}{% if e.recommended == o.id %} <span class="flag flag-good">recommended</span>{% endif %}</span>
+            <span class="option-detail">{{ o.detail }}</span>
+            {% if o.value is not none %}<span class="option-value {{ 'neg' if o.value < 0 }}">{{ o.value | smoney }}</span>{% endif %}
+          </span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      {% if can_act %}
+      <label for="note">Note (optional)</label>
+      <input id="note" name="note" maxlength="300" placeholder="e.g. spoke to the customer; call back Thursday">
+      <div class="actions">
+        {% if is_decide %}
+          <button class="btn btn-primary" name="action" value="decide" type="submit" data-testid="btn-decide">Record decision</button>
+        {% elif role.value == "commercial" %}
+          <button class="btn btn-primary" name="action" value="recommend" type="submit" data-testid="btn-recommend">Recommend to the Business Head</button>
+          <span class="muted small">The Business Head approves disposition.</span>
+        {% else %}
+          <button class="btn btn-primary" name="action" value="approve" type="submit" data-testid="btn-approve">Approve</button>
+          <button class="btn btn-quiet" name="action" value="reject" type="submit" data-testid="btn-reject">Reject</button>
+        {% endif %}
+      </div>
+      {% else %}
+      <p class="muted">The {{ role | role_label }} view is read-only here. Switch role in the top bar to act.</p>
+      {% endif %}
+    </form>
+  </section>
+</div>
+
+<aside class="side">
+  <section class="panel">
+    <details class="why" open data-testid="why-flagged">
+      <summary><span class="panel-title">Why flagged</span></summary>
+      <p class="why-rule"><strong>{{ e.why.rule_id }} · {{ e.why.rule_name }}</strong></p>
+      <p class="muted">{{ e.why.trigger }}</p>
+      <h3 class="sub">Inputs</h3>
+      <dl class="kv">{% for k, v in e.why.inputs %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
+      {% if e.why.thresholds %}<h3 class="sub">Thresholds</h3>
+      <dl class="kv" data-testid="thresholds">{% for k, v in e.why.thresholds %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% endif %}
+      <p class="why-outcome">{{ e.why.outcome }}</p>
+      <p class="muted small">Thresholds are the Business Head's parameters (core/config.py). Numbers come from the rules engine only.</p>
+    </details>
+  </section>
+</aside>
+</div>
+{% endblock %}

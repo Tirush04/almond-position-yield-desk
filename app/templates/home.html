@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import exc_card, status_chip %}
+{% block title %}Home{% endblock %}
+{% block content %}
+{% set t = snap.totals %}
+<section class="hero" aria-labelledby="hero-title">
+  <p class="eyebrow">As of {{ snap.world.as_of.strftime("%d %b %Y") }} · {{ role | role_label }} view</p>
+  <h1 id="hero-title">Almond position, yield, and the decisions they need</h1>
+  <p class="lede hero-lede">What we own against what we have sold, by grade. When a yield, a contract or a price changes, the desk recomputes the position, says what opened or closed, and puts the options in front of the person who owns the call.</p>
+</section>
+
+<section class="kpis" aria-label="Today at a glance" data-testid="kpis">
+  <a class="kpi {{ 'kpi-alert' if t.shorts }}" href="/position"><span class="kpi-v" data-testid="kpi-shorts">{{ t.shorts }}</span><span class="kpi-k">product{{ "s" if t.shorts != 1 }} short · {{ t.uncovered | lbs }} uncovered</span></a>
+  <a class="kpi" href="/position"><span class="kpi-v kpi-small">{{ t.cover_cost | money }}</span><span class="kpi-k">to cover the shorts at market</span></a>
+  <a class="kpi" href="/position#lots"><span class="kpi-v kpi-small">{{ t.aging_lbs | klbs }}</span><span class="kpi-k">aging inventory</span></a>
+  <a class="kpi {{ 'kpi-alert' if needs }}" href="/exceptions"><span class="kpi-v" data-testid="kpi-needs">{{ needs | length }}</span><span class="kpi-k">decision{{ "s" if needs | length != 1 }} needed</span></a>
+</section>
+
+<div class="layout">
+  <section aria-labelledby="book-title">
+    <h2 id="book-title" class="group-title">Position by product</h2>
+    <div class="table-scroll">
+    <table class="data" data-testid="home-book">
+      <thead><tr><th scope="col">Product</th><th scope="col" class="num">Available</th><th scope="col" class="num">Committed</th><th scope="col" class="num">Net</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      {% for p in snap.book.values() %}
+        <tr class="{{ 'row-alert' if p.status == 'SHORT' }}"><th scope="row">{{ p.name }}</th><td class="num">{{ p.available | klbs }}</td><td class="num">{{ p.committed | klbs }}</td><td class="num"><strong>{{ p.net | sklbs }}</strong></td><td>{{ status_chip(p.status) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    <h2 class="group-title">Needs a decision</h2>
+    {% if needs %}
+    <div class="cards" data-testid="needs-list">{% for it in needs[:4] %}{{ exc_card(it) }}{% endfor %}</div>
+    {% if needs | length > 4 %}<p><a href="/exceptions">All {{ needs | length }} exceptions →</a></p>{% endif %}
+    {% else %}<p class="empty">Nothing needs a decision right now.</p>{% endif %}
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <h2 class="panel-title">Try it in two minutes</h2>
+      <ol class="steps">
+        <li><a href="/yield">Yield Lever</a>: switch the reject re-sort to the pilot unit. Nonpareil 27/30 stops being short, and you get the payback.</li>
+        <li>Same page: raise Nonpareil's reject rate to 10%. Rule P4 recomputes and names what flipped.</li>
+        <li><a href="/exceptions">Exceptions</a>: recommend a disposition as Commercial Director, then switch to Business Head and approve it.</li>
+        <li><a href="/workbook">Excel &amp; Word</a>: edit the workbook in Excel and upload it, or download the S&amp;OP pre-read.</li>
+      </ol>
+    </section>
+    <section class="panel" data-testid="recent-changes">
+      <h2 class="panel-title">Recent changes</h2>
+      {% if feed %}
+      <ul class="recent">{% for f in feed %}<li><span class="recent-time">{{ f.at.strftime("%H:%M") }}</span> <span class="recent-what">{{ f.what }}</span>
+        {% if f.opened %}<span class="recent-detail">New: {{ f.opened | join(", ") }}</span>{% endif %}
+        {% if f.closed %}<span class="recent-detail">Cleared: {{ f.closed | join(", ") }}</span>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="muted">No changes yet. The seed season is loaded.</p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

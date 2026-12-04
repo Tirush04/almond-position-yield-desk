@@ -1,0 +1,8 @@
+# Render blueprint: one free web service. Fictional data only; no secrets needed.
+services:
+  - type: web
+    name: almond-position-yield-desk
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    autoDeploy: true

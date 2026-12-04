@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, status_chip %}
+{% block title %}Yield Lever{% endblock %}
+{% block content %}
+{% set w = snap.world %}
+<p class="eyebrow">Plant partnership · commercial impact of process change</p>
+<h1>Yield Lever</h1>
+<p class="lede">The plant sees good whole kernels in the reject stream. The commercial question is what recovering them does to the position and to margin. A recovered kernel is worth its whole-kernel market price minus the manufacturing-grade price it would otherwise sell at.</p>
+
+<div class="layout">
+<div>
+  <section class="panel" aria-labelledby="sorter-title">
+    <h2 id="sorter-title" class="panel-title">Reject re-sort</h2>
+    <p>Active: <strong data-testid="active-sorter">{{ w.sorters[w.active_sorter].name }}</strong> · recovers {{ w.sorters[w.active_sorter].recovery | pct }} of the good wholes in the reject stream.</p>
+    <form method="post" action="/sorter" class="inline-form">
+      {{ csrf_field(csrf) }}
+      {% for s in w.sorters.values() %}{% if s.id != w.active_sorter %}
+      <input type="hidden" name="sorter_id" value="{{ s.id }}">
+      <button class="btn btn-primary" type="submit" data-testid="switch-sorter">Switch to {{ s.name }} ({{ s.recovery | pct }} recovery)</button>
+      {% endif %}{% endfor %}
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="var-title">
+    <h2 id="var-title" class="panel-title">Yields by variety</h2>
+    <div class="table-scroll">
+    <table class="data" data-testid="yield-table">
+      <thead><tr><th scope="col">Variety</th><th scope="col">Unsorted meats (lbs)</th><th scope="col">Reject rate</th><th scope="col">Good wholes in reject</th><th scope="col" class="num">Whole yield</th><th scope="col" class="num">Mfg grade</th></tr></thead>
+      <tbody>
+      {% for v, vy in w.yields.items() %}
+      <tr>
+        <th scope="row">{{ v }}</th>
+        {% for field, value in [("unsorted_lbs", vy.unsorted_lbs), ("reject_rate", vy.reject_rate | pctnum), ("good_in_reject", vy.good_in_reject | pctnum)] %}
+        <td><form method="post" action="/yield/edit" class="cell-form">{{ csrf_field(csrf) }}<input type="hidden" name="variety" value="{{ v }}"><input type="hidden" name="field" value="{{ field }}">
+          <label class="sr-only" for="{{ field }}-{{ v }}">{{ v }} {{ field.replace("_", " ") }}</label>
+          <input id="{{ field }}-{{ v }}" name="value" value="{{ value }}{{ '%' if field != 'unsorted_lbs' }}" size="{{ 9 if field == 'unsorted_lbs' else 4 }}" data-testid="{{ field }}-{{ v }}">
+          <button class="btn btn-quiet" type="submit">Set</button></form></td>
+        {% endfor %}
+        <td class="num">{{ views[v].whole_yield | pct }}</td><td class="num">{{ views[v].mfg_yield | pct }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="muted small">Whole yield = (1 − reject rate) + reject rate × good wholes in reject × sorter recovery. A move of 1 point or more fires rule P4.</p>
+  </section>
+
+  {% if last_shift %}
+  <section class="panel panel-rule" data-testid="p4-panel">
+    <h2 class="panel-title">P4 · {{ last_shift.shift.title }}</h2>
+    <table class="ba">
+      <thead><tr><th scope="col">Line</th><th scope="col">Before</th><th scope="col"><span class="sr-only">to</span></th><th scope="col">After</th></tr></thead>
+      <tbody>{% for label, b, a in last_shift.shift.lines %}<tr><th scope="row">{{ label }}</th><td>{{ b }}</td><td aria-hidden="true">→</td><td class="after">{{ a }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="why-outcome">{{ last_shift.shift.why.outcome }}</p>
+  </section>
+  {% endif %}
+</div>
+
+<aside class="side">
+  {% if case %}
+  <section class="panel" data-testid="sorter-case">
+    <h2 class="panel-title">Business case: {{ w.sorters[pilot].name }}</h2>
+    <p class="muted small">Against the {{ w.sorters[case.current_id].name | lower }}{% if w.active_sorter == pilot %} · <strong>the pilot is active in the book now</strong>{% endif %}.</p>
+    <div class="tiles tiles-stack">
+      <div class="tile"><span class="tile-k">Extra wholes / season</span><span class="tile-v">{{ case.annual_recovered_lbs | klbs }}</span><span class="tile-s">at {{ w.annual_sorter_lbs | klbs }} through the lines</span></div>
+      <div class="tile"><span class="tile-k">Gross contribution / season</span><span class="tile-v" data-testid="annual-value">{{ case.annual_value | smoney }}</span><span class="tile-s">recovered lbs × (whole − mfg price)</span></div>
+      <div class="tile"><span class="tile-k">Capex · payback</span><span class="tile-v" data-testid="payback">{% if case.payback_months is not none %}{{ case.payback_months }} mo{% else %}never{% endif %}</span><span class="tile-s">{{ case.capex | money }} installed</span></div>
+      <div class="tile"><span class="tile-k">This season's unsorted meats</span><span class="tile-v">{{ case.season_recovered_lbs | klbs }}</span><span class="tile-s">{{ case.season_value | smoney }} if installed now</span></div>
+    </div>
+    <h3 class="sub">Position effect</h3>
+    <ul class="bullets">
+    {% for dl in case.deltas %}<li>{{ dl.name }}: {{ dl.net_before | sklbs }} → <strong>{{ dl.net_after | sklbs }}</strong>{% if dl.flipped == "closed" %} <span class="flag flag-good">short closes</span>{% elif dl.flipped == "opened" %} <span class="flag">goes short</span>{% endif %}</li>{% endfor %}
+    </ul>
+    <h3 class="sub">Before an investment decision</h3>
+    <ol class="steps small">
+      <li>Budgetary quote: equipment + install</li>
+      <li>Reference sites running the same unit</li>
+      <li>Trial on our own product to confirm recovery</li>
+      <li>Process guarantees: quality, throughput, good product in rejects</li>
+      <li>Payback reviewed with finance, then the Business Head decides</li>
+    </ol>
+  </section>
+  {% else %}
+  <section class="panel"><p class="muted">Only one sorter on file: nothing to compare.</p></section>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

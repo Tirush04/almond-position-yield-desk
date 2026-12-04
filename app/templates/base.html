@@ -1,0 +1,49 @@
+{% from "_macros.html" import csrf_field %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Position Desk{% endblock %} · Almond Position &amp; Yield Desk</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/desk.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">Position<span aria-hidden="true">·</span><span class="sr-only"> and </span>Yield Desk</a>
+      <span class="badge-proto">Illustrative prototype · fictional data</span>
+      <nav aria-label="Main">
+        <ul class="nav">
+          {% set links = [("/", "Home"), ("/position", "Position Book"), ("/yield", "Yield Lever"), ("/exceptions", "Exceptions"), ("/workbook", "Excel & Word"), ("/audit", "Audit log"), ("/about", "How it works")] %}
+          {% for href, label in links %}
+          <li><a href="{{ href }}" {% if path == href or (href == "/exceptions" and path.startswith("/exceptions/")) %}aria-current="page"{% endif %}>{{ label }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      <form class="role-switch" method="post" action="/role">
+        {{ csrf_field(csrf) }}
+        <input type="hidden" name="next" value="{{ path }}">
+        <label for="role-select">Viewing as</label>
+        <select id="role-select" name="role" data-autosubmit data-testid="role-select">
+          {% for r in roles %}<option value="{{ r.value }}" {% if r == role %}selected{% endif %}>{{ r | role_label }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn btn-quiet js-hide">Switch</button>
+      </form>
+    </div>
+  </header>
+  {% if flash %}<div class="flash" role="status" data-testid="flash"><div class="wrap">{{ flash }}</div></div>{% endif %}
+  <main id="main" class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p class="honesty" data-testid="honesty-footer">Illustrative prototype · fictional data · no ofi information · built by Tirush Kumar Dixit</p>
+      <div class="footer-meta">Every customer, price, yield and volume is invented. Numbers come from deterministic rules; nothing here is sent anywhere.
+        <form method="post" action="/reset" class="inline">{{ csrf_field(csrf) }}<button class="linklike" type="submit" data-testid="reset">Reset demo</button></form></div>
+    </div>
+  </footer>
+</body>
+</html>

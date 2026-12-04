@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, status_chip %}
+{% block title %}Position Book{% endblock %}
+{% block content %}
+<p class="eyebrow">Position &amp; inventory management</p>
+<h1>Position Book</h1>
+<p class="lede">Long and short by product. Available = on hand + what the unsorted meats will produce at today's yields and sorter ({{ snap.world.sorters[snap.world.active_sorter].name }}). Committed = open contract lbs. Pipeline = RFQs not yet contracted.</p>
+
+<div class="table-scroll">
+<table class="data" data-testid="position-table">
+  <caption>By product · lbs</caption>
+  <thead><tr>
+    <th scope="col">Product</th><th scope="col" class="num">On hand</th><th scope="col" class="num">Projected</th><th scope="col" class="num">Available</th>
+    <th scope="col" class="num">Committed</th><th scope="col" class="num">Net</th><th scope="col" class="num">Pipeline</th><th scope="col" class="num">Net after pipeline</th>
+    <th scope="col" class="num">Market $/lb</th><th scope="col" class="num">$ exposure</th><th scope="col">Status</th>
+  </tr></thead>
+  <tbody>
+  {% for p in snap.book.values() %}
+  <tr class="{{ 'row-alert' if p.status == 'SHORT' }}" data-testid="pos-{{ p.product_id }}" data-status="{{ p.status }}">
+    <th scope="row">{{ p.name }}</th>
+    <td class="num">{{ p.on_hand | klbs }}</td><td class="num">{{ p.projected | klbs }}</td><td class="num">{{ p.available | klbs }}</td>
+    <td class="num">{{ p.committed | klbs }}</td><td class="num"><strong data-testid="net-{{ p.product_id }}">{{ p.net | slbs }}</strong></td>
+    <td class="num">{{ p.pipeline | klbs }}</td><td class="num">{{ p.after_pipeline | sklbs }}</td>
+    <td class="num">{{ p.market_price | price }}</td>
+    <td class="num">{% if p.status == 'SHORT' %}{{ p.cover_cost | money }} to cover{% elif p.net > 0 %}{{ p.long_value | money }} long{% else %}—{% endif %}</td>
+    <td>{{ status_chip(p.status) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted small">Short = net below −{{ cfg.short_min_lbs | lbs }}. Tight = long today, short if the open pipeline converts. Balanced = between that and +{{ cfg.balanced_band | pct }} of availability.</p>
+
+<h2 class="group-title" id="lots">Inventory lots</h2>
+<div class="table-scroll">
+<table class="data">
+  <thead><tr><th scope="col">Lot</th><th scope="col">Product</th><th scope="col">Pool</th><th scope="col" class="num">Lbs</th><th scope="col" class="num">Age</th></tr></thead>
+  <tbody>
+  {% for lot in lots %}
+  <tr class="{{ 'row-alert' if ages[lot.id] > aging_days }}"><th scope="row">{{ lot.id }}</th><td>{{ snap.world.products[lot.product_id].name }}</td><td>{{ lot.pool }}</td><td class="num">{{ lot.lbs | lbs }}</td>
+    <td class="num">{{ ages[lot.id] }} days{% if ages[lot.id] > aging_days %} <span class="flag">aging</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2 class="group-title" id="contracts">Customer commitments</h2>
+<p class="muted">Edit shipped lbs or price and the book recomputes. Bad values are refused with a reason.</p>
+<div class="table-scroll">
+<table class="data" data-testid="contracts-table">
+  <thead><tr><th scope="col">Contract</th><th scope="col">Customer</th><th scope="col">Product</th><th scope="col">Ship</th><th scope="col" class="num">Contract lbs</th>
+    <th scope="col">Shipped lbs</th><th scope="col">Price $/lb</th><th scope="col" class="num">GC $/lb</th><th scope="col">Substitute OK</th></tr></thead>
+  <tbody>
+  {% for c in contracts %}
+  {% set gc = c.price - snap.world.cost_basis[c.product_id] %}
+  <tr class="{{ 'row-alert' if gc < cfg.margin_floor and c.open_lbs > 0 }}">
+    <th scope="row">{{ c.id }}</th><td>{{ c.customer }}</td><td>{{ c.product_id }}</td><td>{{ c.ship_month.strftime("%b %Y") }}</td><td class="num">{{ c.lbs | lbs }}</td>
+    <td><form method="post" action="/contracts/edit" class="cell-form">{{ csrf_field(csrf) }}<input type="hidden" name="contract_id" value="{{ c.id }}"><input type="hidden" name="field" value="shipped_lbs">
+      <label class="sr-only" for="sh-{{ c.id }}">Shipped lbs for {{ c.id }}</label><input id="sh-{{ c.id }}" name="value" value="{{ c.shipped_lbs }}" inputmode="numeric" size="9" data-testid="shipped-{{ c.id }}"><button class="btn btn-quiet" type="submit">Save</button></form></td>
+    <td><form method="post" action="/contracts/edit" class="cell-form">{{ csrf_field(csrf) }}<input type="hidden" name="contract_id" value="{{ c.id }}"><input type="hidden" name="field" value="price">
+      <label class="sr-only" for="pr-{{ c.id }}">Price for {{ c.id }}</label><input id="pr-{{ c.id }}" name="value" value="{{ c.price }}" inputmode="decimal" size="5" data-testid="price-{{ c.id }}"><button class="btn btn-quiet" type="submit">Save</button></form></td>
+    <td class="num">{{ gc | price }}</td><td>{{ "Yes" if c.accepts_substitute else "No" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2 class="group-title">Market prices</h2>
+<div class="table-scroll">
+<table class="data">
+  <thead><tr><th scope="col">Product</th><th scope="col">Market $/lb</th><th scope="col" class="num">Cost basis $/lb</th></tr></thead>
+  <tbody>
+  {% for pid, prod in snap.world.products.items() %}
+  <tr><th scope="row">{{ prod.name }}</th>
+    <td><form method="post" action="/market/edit" class="cell-form">{{ csrf_field(csrf) }}<input type="hidden" name="product_id" value="{{ pid }}">
+      <label class="sr-only" for="mk-{{ pid }}">Market price for {{ prod.name }}</label><input id="mk-{{ pid }}" name="value" value="{{ snap.world.market_price[pid] }}" inputmode="decimal" size="5"><button class="btn btn-quiet" type="submit">Save</button></form></td>
+    <td class="num">{{ snap.world.cost_basis[pid] | price }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

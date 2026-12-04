@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{% block content %}
+<p class="eyebrow">How it works</p>
+<h1>One operating model: change → position → owner → decision</h1>
+<p class="lede">A commercial desk for an almond handler. It joins what the plant produces (yield) to what sales has promised (commitments) and to what it is worth (price and margin), and routes each exception to the person who owns the call, inside parameters the Business Head sets.</p>
+
+<div class="layout">
+<div>
+  <section class="panel">
+    <h2 class="panel-title">The math</h2>
+    <dl class="kv kv-wide">
+      <dt>Whole yield</dt><dd>(1 − reject rate) + reject rate × good wholes in reject × sorter recovery</dd>
+      <dt>Projected output</dt><dd>unsorted meats × whole yield × size split (wholes); the rest goes to manufacturing grade</dd>
+      <dt>Available</dt><dd>on hand + projected output</dd>
+      <dt>Net position</dt><dd>available − open contract lbs (negative = short)</dd>
+      <dt>Value of a recovered lb</dt><dd>whole market price of the variety's size mix − manufacturing-grade price</dd>
+      <dt>Payback</dt><dd>capex ÷ annual gross-contribution uplift × 12 months</dd>
+      <dt>Disposition</dt><dd>net $/lb = realised price − incremental cost; fill the best-paying channels first, up to each one's capacity</dd>
+    </dl>
+    <p class="muted small">All Decimal arithmetic; rounding only for display.</p>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Rules and who acts</h2>
+    <div class="table-scroll">
+    <table class="data">
+      <thead><tr><th scope="col">Rule</th><th scope="col">Fires when</th><th scope="col">Handling</th></tr></thead>
+      <tbody>{% for r in rules.values() %}<tr><th scope="row">{{ r.id }} · {{ r.name }}</th><td>{{ r.trigger }}</td><td>{{ r.mode | mode_label }}</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    <p class="muted small">Shorts and margin calls are judgment calls: the desk never picks for them, and the code refuses to turn them into automatic actions.</p>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Built vs. hypothesis</h2>
+    <div class="table-scroll">
+    <table class="data">
+      <thead><tr><th scope="col">Built and tested</th><th scope="col">Hypothesis to check with the real team</th></tr></thead>
+      <tbody>
+        <tr><td>Position by product from on hand + projected yield − open contracts</td><td>That product × grade × size is the right grain (vs. pool or ship window)</td></tr>
+        <tr><td>Yield-to-position and yield-to-$ translation; sorter payback</td><td>Recovery rates and reject composition come from plant trials, not from this demo</td></tr>
+        <tr><td>Disposition ranking with capacity limits</td><td>Each exception is ranked alone; channels shared across lots are not netted yet</td></tr>
+        <tr><td>Recommend → approve, decide, reopen-on-change, audit log</td><td>Where the team wants to act: here, in Teams, or inside the S&amp;OP meeting</td></tr>
+        <tr><td>Excel round trip, Word pre-read</td><td>Real feeds come from SAP / the planning system; this uses an upload</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+<aside class="side">
+  <section class="panel">
+    <h2 class="panel-title">Thresholds in force</h2>
+    <dl class="kv">
+      <dt>Short at</dt><dd>{{ cfg.short_min_lbs | lbs }}</dd>
+      <dt>Aging after</dt><dd>{{ cfg.aging_days }} days</dd>
+      <dt>Excess long over</dt><dd>{{ cfg.excess_share | pct }} of availability</dd>
+      <dt>Margin floor</dt><dd>{{ cfg.margin_floor | price }}/lb</dd>
+      <dt>Yield shift</dt><dd>{{ cfg.yield_shift | pts }}</dd>
+    </dl>
+    <p class="muted small">Placeholders to tune with real data.</p>
+  </section>
+</aside>
+</div>
+{% endblock %}

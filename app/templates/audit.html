@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<p class="eyebrow">Decisions documented and followed through</p>
+<h1>Audit log</h1>
+<div class="layout">
+<section>
+  <h2 class="group-title">Every step, newest first</h2>
+  <div class="table-scroll">
+  <table class="data" data-testid="audit-table">
+    <thead><tr><th scope="col">Time</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Detail</th></tr></thead>
+    <tbody>{% for a in audit %}<tr><td>{{ a.at.strftime("%H:%M:%S") }}</td><td>{{ a.actor }}</td><td>{{ a.action }}</td><td>{{ a.detail }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+<aside class="side">
+  <section class="panel">
+    <h2 class="panel-title">Change feed</h2>
+    {% if not feed %}<p class="muted">No changes yet.</p>{% endif %}
+    {% for f in feed %}
+    <div class="feed-entry">
+      <p><strong>{{ f.at.strftime("%H:%M") }}</strong> · {{ f.actor }} · {{ f.what }}</p>
+      {% if f.lines %}<ul class="bullets small">{% for label, b, a in f.lines %}<li>{{ label }}: {{ b }} → {{ a }}</li>{% endfor %}</ul>{% endif %}
+      {% if f.shift %}<p class="small"><span class="tag tag-rule">P4</span> {{ f.shift.why.outcome }}</p>{% endif %}
+      {% if f.opened %}<p class="small">New exceptions: {{ f.opened | join(", ") }}</p>{% endif %}
+      {% if f.closed %}<p class="small">Cleared: {{ f.closed | join(", ") }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+</aside>
+</div>
+{% endblock %}

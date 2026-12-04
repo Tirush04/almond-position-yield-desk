@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import exc_card %}
+{% block title %}Exceptions{% endblock %}
+{% block content %}
+<p class="eyebrow">Integrated planning · escalation with options</p>
+<h1>Exceptions</h1>
+<p class="lede">Everything the rules found in the current book. Judgment calls (shorts, margin) get options and no recommendation. Disposition gets a recommendation the Business Head approves. You are viewing as <strong>{{ role | role_label }}</strong>.</p>
+
+{% for rid in ["P1", "P2", "P3"] %}
+{% set group = snap.items | selectattr("exc.rule_id", "equalto", rid) | list %}
+<h2 class="group-title">{{ rid }} · {{ rules[rid].name }} <span class="muted small">({{ group | length }})</span></h2>
+{% if group %}
+<div class="cards" data-testid="group-{{ rid }}">{% for it in group %}{{ exc_card(it) }}{% endfor %}</div>
+{% else %}<p class="empty">None in the current book.</p>{% endif %}
+{% endfor %}
+
+<h2 class="group-title">P4 · {{ rules["P4"].name }}</h2>
+<p class="muted">Event-driven: it fires when a yield changes and recomputes the book by itself. See the <a href="/yield">Yield Lever</a> and the <a href="/audit">change feed</a>.</p>
+{% endblock %}

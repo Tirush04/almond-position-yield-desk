@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field %}
+{% block title %}Excel & Word{% endblock %}
+{% block content %}
+<p class="eyebrow">Excel and Word, the tools the business already runs on</p>
+<h1>Excel &amp; Word</h1>
+<div class="layout">
+<div>
+  <section class="panel" aria-labelledby="xl-title">
+    <h2 id="xl-title" class="panel-title">Position Workbook (Excel)</h2>
+    <ol class="steps">
+      <li><a class="btn btn-primary" href="/workbook/position-workbook.xlsx" data-testid="download-xlsx">Download the workbook</a></li>
+      <li>Change any yellow cell: unsorted meats, reject rate, good wholes in reject, the active sorter, contract lbs / shipped / price, market price.</li>
+      <li>Save and upload it below. The whole file is checked first: one bad cell refuses the upload, with the reason.</li>
+    </ol>
+    <form method="post" action="/workbook/upload" enctype="multipart/form-data" class="stack" data-testid="upload-form">
+      {{ csrf_field(csrf) }}
+      <label for="file">Workbook (.xlsx)</label>
+      <input id="file" name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+      <div class="actions"><button class="btn btn-primary" type="submit" data-testid="upload-btn">Upload and apply</button></div>
+    </form>
+  </section>
+</div>
+<aside class="side">
+  <section class="panel">
+    <h2 class="panel-title">S&amp;OP pre-read (Word)</h2>
+    <p>One page for the Business Head before the review: headline, position by product, decisions needed with their options, the reject re-sort case, and the decision log.</p>
+    <p><a class="btn btn-primary" href="/preread.docx" data-testid="download-preread">Download the pre-read</a></p>
+  </section>
+</aside>
+</div>
+{% endblock %}

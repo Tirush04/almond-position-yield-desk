@@ -1,0 +1,20 @@
+{% macro csrf_field(csrf) -%}<input type="hidden" name="csrf" value="{{ csrf }}">{%- endmacro %}
+
+{% macro tag(mode) -%}
+<span class="tag {{ {'INFORM_DECIDE': 'tag-decide', 'RECOMMEND_APPROVE': 'tag-approve', 'AUTO_RULE': 'tag-rule'}[mode.value] }}">{{ mode | mode_label }}</span>
+{%- endmacro %}
+
+{% macro status_pill(status) -%}
+<span class="pill status-{{ status | lower }}" data-testid="item-status">{{ status | status_label }}</span>
+{%- endmacro %}
+
+{% macro exc_card(it) -%}
+<article class="card" data-testid="exc-card" data-rule="{{ it.exc.rule_id }}" data-status="{{ it.status }}">
+  <div class="card-head">{{ tag(it.exc.mode) }} <span class="card-rule">{{ it.exc.rule_id }} · {{ it.exc.why.rule_name }}</span></div>
+  <h3 class="card-title"><a href="/exceptions/{{ it.exc.key | urlkey }}">{{ it.exc.title }}</a></h3>
+  <p class="card-summary">{{ it.exc.summary }}</p>
+  <p class="card-meta">{{ status_pill(it.status) }}{% if it.decision and it.decision.option_label %} <span>{{ it.decision.option_label }}</span>{% endif %}</p>
+</article>
+{%- endmacro %}
+
+{% macro status_chip(s) -%}<span class="chip chip-{{ s | lower }}">{{ s | title }}</span>{%- endmacro %}

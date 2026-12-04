@@ -1,0 +1,39 @@
+/* Position Desk additions on top of app.css (shared look with Change-to-Action). */
+.chip { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: #F1EFE9; color: var(--ink-2); }
+.chip-short { background: var(--tint-terra); color: var(--terracotta-ink); border-color: #E2B7AB; }
+.chip-tight { background: var(--tint-amber); color: var(--amber-ink); border-color: #E6C88E; }
+.chip-long { background: var(--tint-green); color: #0D6B47; border-color: #A9D3BF; }
+.chip-balanced { background: #EEF1F7; color: #33477A; border-color: #C9D2E6; }
+
+.pill.status-open, .pill.status-reopened { background: var(--tint-terra); color: var(--terracotta-ink); }
+.pill.status-recommended { background: var(--tint-amber); color: var(--amber-ink); }
+.pill.status-decided, .pill.status-approved, .pill.status-auto { background: var(--tint-green); color: #0D6B47; }
+.pill.status-rejected { background: #EEEBE3; color: var(--ink-2); }
+
+.flag-good { background: var(--tint-green); color: #0D6B47; }
+
+.options { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+.option { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--surface); cursor: pointer; }
+.option:hover { border-color: var(--forest-2); }
+.option:has(input:checked) { border-color: var(--forest); box-shadow: 0 0 0 2px var(--tint-green); }
+.option-rec { background: #FBFDFB; }
+.option input { margin-top: 4px; }
+.option-body { display: grid; gap: 2px; }
+.option-label { font-weight: 600; color: var(--forest); }
+.option-detail { color: var(--ink-2); font-size: 14px; }
+.option-value { font-family: var(--mono); font-size: 13px; color: #0D6B47; }
+.option-value.neg { color: var(--terracotta-ink); }
+
+.tiles-stack { grid-template-columns: 1fr 1fr; }
+.feed-entry { border-top: 1px solid var(--line-2); padding-top: 8px; margin-top: 8px; }
+.feed-entry p { margin: 4px 0; }
+.recent li { display: grid; gap: 2px; }
+.cell-form { display: flex; gap: 6px; align-items: center; }
+.cell-form input { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; max-width: 120px; }
+.footer-meta .inline { display: inline; }
+@media (max-width: 900px) { .tiles-stack { grid-template-columns: 1fr; } }
+/* Grid children default to min-width:auto, so a wide table would stretch the page on phones. */
+.layout > * { min-width: 0; }
+.card-title, .card-summary, .option-detail { overflow-wrap: anywhere; }
+/* Absolutely positioned .sr-only labels inside scrolling tables must not escape the scroll box. */
+.table-scroll { position: relative; }
