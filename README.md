@@ -11,6 +11,17 @@ front of the person who owns the call, within parameters the Business Head sets.
 Change (yield, sorter, contract, price)  →  Position (long/short by grade)  →  Owner  →  Decision (logged)
 ```
 
+## See it without installing anything
+
+A 25-second walkthrough of the prototype (seven screens):
+
+![Walkthrough](docs/img/walkthrough.gif)
+
+| | |
+|---|---|
+| ![Home](docs/img/home.jpg) **Home**: long and short by grade, money at risk, decisions waiting | ![Position Book](docs/img/position.jpg) **Position Book**: on hand + projected sorter output − open contracts |
+| ![Yield shift](docs/img/yield_shift.jpg) **Yield Lever**: a worse crop reopens a short, even with the pilot sorter | ![Options for a short](docs/img/exc_short.jpg) **Exceptions**: a short with priced options and no pick |
+
 ## The problem
 
 An almond handler sells by grade and size months before the crop is sorted. The position (what you
